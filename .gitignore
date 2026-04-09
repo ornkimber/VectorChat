@@ -1,0 +1,75 @@
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Tauri
+src-tauri/target/
+src-tauri/Cargo.lock
+
+# Database
+chatgpt_archive.db
+chatgpt_archive.db-*
+*.db
+*.db-*
+
+# SvelteKit
+.svelte-kit/
+build/
+dist/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Claude Code
+.claude/
+
+# Test files
+test_*.js
+test_*.rs
+*_test.rs
+poc_*.rs
+
+# Temporary and backup files
+*.bak
+*.backup
+*.tmp
+*.temp
+5b53e126db449429a71c2d3d117bbceb2d523d266238ba790099daaae7dc19f6-*/
+
+# Build artifacts
+*.exe
+*.dll
+*.dylib
+*.so
+*.a
+*.lib
+
+# Importer/Vectorizer executables (users will build these)
+chatgpt-importer/target
+chatgpt-vectorizer/target
+
+# Logs
+*.log
+logs/
+
+# OS artifacts
+.Spotlight-V100
+.Trashes
+ehthumbs.db
