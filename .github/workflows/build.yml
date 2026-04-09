@@ -1,0 +1,277 @@
+name: Build Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to build (e.g., v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  # Build Tauri desktop application
+  build-tauri:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: 'macos'
+            os: macos-latest
+            target: universal-apple-darwin
+            args: '--target universal-apple-darwin'
+          - platform: 'linux'
+            os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - platform: 'windows'
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies (Ubuntu only)
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.0-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build Tauri application
+        run: npm run tauri build ${{ matrix.args }}
+        env:
+          TAURI_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
+          TAURI_KEY_PASSWORD: ${{ secrets.TAURI_KEY_PASSWORD }}
+
+      - name: Rename Windows executable
+        if: matrix.platform == 'windows'
+        run: |
+          mv src-tauri/target/release/vectorchat.exe src-tauri/target/release/VectorChat.exe
+        shell: cmd
+
+      - name: Rename macOS executable
+        if: matrix.platform == 'macos'
+        run: |
+          mv src-tauri/target/universal-apple-darwin/release/bundle/dmg/VectorChat_*.dmg \
+             src-tauri/target/universal-apple-darwin/release/bundle/dmg/VectorChat.dmg || true
+
+      - name: Rename Linux AppImage
+        if: matrix.platform == 'linux'
+        run: |
+          mv src-tauri/target/release/bundle/appimage/vectorchat_*.AppImage \
+             src-tauri/target/release/bundle/appimage/VectorChat.AppImage || true
+
+      - name: Upload Tauri artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: VectorChat-${{ matrix.platform }}
+          path: |
+            src-tauri/target/release/bundle/**/*
+            !src-tauri/target/release/bundle/**/*.deb
+            !src-tauri/target/release/bundle/**/*.app
+          retention-days: 30
+
+  # Build CLI tools
+  build-cli-tools:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: 'windows-x64'
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            ext: '.exe'
+          - platform: 'macos-x64'
+            os: macos-latest
+            target: x86_64-apple-darwin
+            ext: ''
+          - platform: 'macos-arm64'
+            os: macos-latest
+            target: aarch64-apple-darwin
+            ext: ''
+          - platform: 'linux-x64'
+            os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            ext: ''
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Build chatgpt-importer
+        run: |
+          cd chatgpt-importer
+          cargo build --release --target ${{ matrix.target }}
+
+      - name: Build chatgpt-vectorizer
+        run: |
+          cd chatgpt-vectorizer
+          cargo build --release --target ${{ matrix.target }}
+
+      - name: Rename binaries (Windows)
+        if: matrix.os == 'windows-latest'
+        run: |
+          mv chatgpt-importer/target/${{ matrix.target }}/release/chatgpt-importer.exe \
+             chatgpt-importer/chatgpt-importer-${{ matrix.platform }}.exe
+          mv chatgpt-vectorizer/target/${{ matrix.target }}/release/chatgpt-vectorizer.exe \
+             chatgpt-vectorizer/chatgpt-vectorizer-${{ matrix.platform }}.exe
+
+      - name: Rename binaries (Unix)
+        if: matrix.os != 'windows-latest'
+        run: |
+          mv chatgpt-importer/target/${{ matrix.target }}/release/chatgpt-importer \
+             chatgpt-importer/chatgpt-importer-${{ matrix.platform }}
+          mv chatgpt-vectorizer/target/${{ matrix.target }}/release/chatgpt-vectorizer \
+             chatgpt-vectorizer/chatgpt-vectorizer-${{ matrix.platform }}
+
+      - name: Upload CLI artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: cli-tools-${{ matrix.platform }}
+          path: |
+            chatgpt-importer/chatgpt-importer-*
+            chatgpt-vectorizer/chatgpt-vectorizer-*
+          retention-days: 30
+
+  # Create GitHub Release
+  create-release:
+    needs: [build-tauri, build-cli-tools]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Display structure of downloaded files
+        run: ls -R artifacts
+
+      - name: Create release checksums
+        run: |
+          cd artifacts
+          find . -type f -exec sha256sum {} \; > SHA256SUMS.txt
+
+      - name: Extract version from tag
+        id: get_version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="${{ github.event.inputs.version }}"
+          else
+            VERSION=${GITHUB_REF#refs/tags/}
+          fi
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "Release version: $VERSION"
+
+      - name: Create Release Notes
+        id: release_notes
+        run: |
+          cat > release_notes.md << 'EOF'
+          # VectorChat ${{ steps.get_version.outputs.version }}
+
+          ## 🚀 Downloads
+
+          ### Desktop Application
+          - **Windows**: `VectorChat-windows-x64.zip` - Standalone executable
+          - **macOS**: `VectorChat.dmg` - Universal binary (Intel + Apple Silicon)
+          - **Linux**: `VectorChat.AppImage` - Universal Linux package
+
+          ### CLI Tools
+          - **chatgpt-importer**: Incremental ChatGPT JSON → SQLite importer
+          - **chatgpt-vectorizer**: Incremental message vectorizer for semantic search
+
+          Available for:
+          - Windows (x64)
+          - macOS (Intel x64 + Apple Silicon ARM64)
+          - Linux (x64)
+
+          ## 📋 Installation
+
+          ### Desktop App
+          1. Download the appropriate file for your platform
+          2. Windows: Unzip and run `VectorChat.exe`
+          3. macOS: Open the DMG and drag to Applications
+          4. Linux: Make AppImage executable: `chmod +x VectorChat.AppImage`
+
+          ### CLI Tools
+          1. Download the appropriate binaries for your platform
+          2. Make them executable (Linux/macOS): `chmod +x chatgpt-*`
+          3. Run importer: `./chatgpt-importer conversations.json chatgpt_archive.db`
+          4. Run vectorizer: `./chatgpt-vectorizer chatgpt_archive.db`
+
+          ## 🔐 Verification
+
+          Verify downloads using the provided `SHA256SUMS.txt`:
+          ```bash
+          sha256sum -c SHA256SUMS.txt
+          ```
+
+          ## 📚 Documentation
+
+          See [README.md](https://github.com/${{ github.repository }}/blob/main/README.md) for complete documentation.
+
+          ## 🙏 Acknowledgments
+
+          - Built with [Tauri](https://tauri.app/)
+          - Powered by [Svelte](https://svelte.dev/)
+          - Semantic search via [Ollama](https://ollama.ai/)
+
+          ---
+
+          **Full Changelog**: https://github.com/${{ github.repository }}/compare/${{ steps.get_version.outputs.version }}...HEAD
+          EOF
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ steps.get_version.outputs.version }}
+          name: VectorChat ${{ steps.get_version.outputs.version }}
+          body_path: release_notes.md
+          draft: false
+          prerelease: false
+          files: |
+            artifacts/**/*
+            !artifacts/SHA256SUMS.txt
+            artifacts/SHA256SUMS.txt
+          fail_on_unmatched_files: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload release checksums separately
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ steps.get_version.outputs.version }}
+          files: artifacts/SHA256SUMS.txt
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

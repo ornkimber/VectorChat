@@ -10,6 +10,8 @@ A blazing-fast desktop application for viewing and searching ChatGPT conversatio
 [![Tauri](https://img.shields.io/badge/Tauri-2.10-blue)](https://tauri.app/)
 [![Svelte](https://img.shields.io/badge/Svelte-5-orange)](https://svelte.dev/)
 [![Rust](https://img.shields.io/badge/Rust-1.70+-orange)](https://www.rust-lang.org/)
+[![Build Status](https://github.com/yourusername/VectorChat/workflows/Build%20Release/badge.svg)](https://github.com/yourusername/VectorChat/actions)
+[![Security Audit](https://github.com/yourusername/VectorChat/workflows/Security%20Audit/badge.svg)](https://github.com/yourusername/VectorChat/actions)
 
 [Features](#-features) • [Installation](#-installation) • [Usage](#-usage) • [Development](#-development) • [Contributing](#-contributing)
 

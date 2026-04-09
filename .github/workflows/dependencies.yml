@@ -1,0 +1,75 @@
+name: Dependencies
+
+on:
+  schedule:
+    - cron: '0 0 * * 1'  # Run weekly on Monday at midnight
+  workflow_dispatch:
+
+jobs:
+  # Check for dependency updates
+  check-updates:
+    name: Check for Updates
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Check for Rust dependency updates
+        run: |
+          echo "## Rust Dependency Updates" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+          for project in chatgpt-importer chatgpt-vectorizer src-tauri; do
+            echo "### $project" >> $GITHUB_STEP_SUMMARY
+            echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+            cd $project
+            cargo outdated --format json 2>/dev/null || echo "No outdated dependencies or cargo-outdated not installed"
+            cd ..
+            echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+          done
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Check for npm dependency updates
+        run: |
+          echo "## NPM Dependency Updates" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+          npm outdated --json || echo "No outdated dependencies"
+          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+
+  # Create PRs for security updates
+  security-updates:
+    name: Security Updates
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Create security PRs for Rust
+        run: |
+          echo "Security PR creation would happen here"
+          echo "Consider using dependabot or renovate for automated security updates"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Create security PRs for npm
+        run: |
+          echo "Security PR creation would happen here"
+          echo "Consider using dependabot or renovate for automated security updates"
