@@ -292,25 +292,20 @@
 				const parsed = JSON.parse(content);
 				const formatted = JSON.stringify(parsed, null, 2); // 2-space indentation
 
-				// Split by lines and process each line separately to preserve formatting
-				const lines = formatted.split('\n');
-				const processedLines = lines.map(line => {
-					// Escape HTML for each line
-					return line
-						.replace(/&/g, '&amp;')
-						.replace(/</g, '&lt;')
-						.replace(/>/g, '&gt;');
-				});
+				// Escape HTML while preserving structure
+				let html = formatted
+					.replace(/&/g, '&amp;')
+					.replace(/</g, '&lt;')
+					.replace(/>/g, '&gt;');
 
-				// Apply search highlighting to each line
-				let html = processedLines.join('\n');
-
+				// Apply search highlighting if needed
 				if (highlightQuery && searchMode === 'keyword') {
 					const regex = new RegExp(`(${escapeRegex(highlightQuery)})`, 'gi');
 					html = html.replace(regex, '<mark class="search-match">$1</mark>');
 				}
 
-				return `<pre><code class="language-json hljs">${html}</code></pre>`;
+				// Use xmp or just preserve whitespace explicitly
+				return `<pre style="white-space: pre;"><code class="language-json hljs">${html}</code></pre>`;
 			} catch (e) {
 				// Not valid JSON, fall through to normal markdown
 				console.log('Content looks like JSON but failed to parse:', e);
