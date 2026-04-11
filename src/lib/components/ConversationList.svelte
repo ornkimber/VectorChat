@@ -69,10 +69,10 @@
 	}
 
 	.conversation-item {
-		padding: 1rem;
-		margin-bottom: 0.5rem;
+		padding: 0.6rem;
+		margin-bottom: 0.3rem;
 		background: white;
-		border-radius: 8px;
+		border-radius: 6px;
 		cursor: pointer;
 		transition: all 0.2s ease;
 		border: 1px solid transparent;
@@ -91,30 +91,31 @@
 
 	.conversation-title {
 		font-weight: 600;
-		margin-bottom: 0.25rem;
+		margin-bottom: 0.2rem;
 		color: #1a1a1a;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+		font-size: 0.85rem;
 	}
 
 	.conversation-preview {
-		font-size: 0.875rem;
+		font-size: 0.75rem;
 		color: #666;
-		margin-bottom: 0.5rem;
+		margin-bottom: 0.3rem;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
 		-webkit-box-orient: vertical;
-		line-height: 1.4;
-		max-height: 2.8em;
+		line-height: 1.3;
+		max-height: 2em;
 	}
 
 	.conversation-meta {
 		display: flex;
 		justify-content: space-between;
-		font-size: 0.75rem;
+		font-size: 0.65rem;
 		color: #999;
 	}
 

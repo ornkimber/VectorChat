@@ -144,14 +144,14 @@
 <style>
 	.search-filters {
 		background: white;
-		border-radius: 8px;
-		margin-bottom: 1rem;
+		border-radius: 6px;
+		margin-bottom: 0.5rem;
 		overflow: hidden;
 		border: 1px solid #e5e5e5;
 	}
 
 	.filters-header {
-		padding: 0.75rem 1rem;
+		padding: 0.5rem 0.75rem;
 		background: #f9f9f9;
 		border-bottom: 1px solid #e5e5e5;
 	}
@@ -214,9 +214,9 @@
 	}
 
 	.preset-btn {
-		padding: 0.75rem;
-		border: 2px solid #e5e5e5;
-		border-radius: 8px;
+		padding: 0.5rem;
+		border: 1px solid #e5e5e5;
+		border-radius: 6px;
 		background: white;
 		cursor: pointer;
 		transition: all 0.2s ease;
@@ -236,13 +236,14 @@
 	.preset-name {
 		font-weight: 600;
 		color: #333;
-		margin-bottom: 0.25rem;
+		margin-bottom: 0.2rem;
+		font-size: 0.8rem;
 	}
 
 	.preset-desc {
-		font-size: 0.75rem;
+		font-size: 0.65rem;
 		color: #666;
-		line-height: 1.3;
+		line-height: 1.2;
 	}
 
 	.custom-filters h4 {
