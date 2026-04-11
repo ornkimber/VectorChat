@@ -761,15 +761,15 @@
 		color: #c9d1d9;
 		padding: 1rem;
 		border-radius: 6px;
-		overflow-x: auto;
+		overflow-x: hidden; /* Hide horizontal scrollbar */
 		margin: 0.75rem 0;
 		font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
 		font-size: 0.85em;
 		border: 1px solid #30363d;
 		white-space: pre-wrap; /* Preserve whitespace but allow wrapping */
-		word-wrap: break-word; /* Break long words */
-		overflow-wrap: break-word; /* Modern version of word-wrap */
-		word-break: break-word; /* Break words at arbitrary points */
+		word-break: break-all; /* Aggressive word breaking */
+		overflow-wrap: anywhere; /* Break anywhere, even mid-word */
+		max-width: 100%; /* Force wrapping */
 	}
 
 	.message-content :global(code) {
