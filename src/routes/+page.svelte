@@ -502,7 +502,9 @@
 					{/if}
 
 					{#each selectedConversation.messages as msg, index}
-						{#if msg.content.trim() !== '' && msg.author_role !== 'system'}
+						{@const showToolMessages = includeToolMessages || msg.author_role !== 'tool'}
+						{@const showSystemMessages = includeSystemMessages || msg.author_role !== 'system'}
+						{#if msg.content.trim() !== '' && showToolMessages && showSystemMessages}
 							{@const matchInfo = getMessageMatchInfo(msg, index)}
 							<div class="message {focusedMessageId === msg.id ? 'focused' : ''} {matchInfo.hasMatches ? 'has-matches' : ''}" style="margin-left: {msg.depth * 20}px" id="message-{msg.id}">
 								<div class="message-header">
