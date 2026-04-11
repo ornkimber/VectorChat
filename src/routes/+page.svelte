@@ -164,12 +164,13 @@
 	}
 
 	function selectSearchResult(event: { result: SearchResult, matches: number[], searchQuery: string, searchMode: 'keyword' | 'semantic' }) {
-		const { result, matches, searchQuery, searchMode } = event;
+		const { result, matches, searchQuery, searchMode: mode } = event;
 
-		// Store match information
+		// Store match information and update global search mode
 		currentMatches = matches;
 		currentMatchIndex = 0;
 		currentSearchQuery = searchQuery;
+		searchMode = mode; // Update global search mode for highlighting
 
 		selectConversation(result.conversation_id);
 
