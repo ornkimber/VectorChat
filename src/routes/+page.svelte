@@ -280,25 +280,34 @@
 	function renderMarkdown(content: string, highlightQuery: string = ''): string {
 		if (!content) return '';
 
-		// Escape HTML first to prevent XSS
+		// First, escape HTML to prevent XSS
 		let html = content
 			.replace(/&/g, '&amp;')
 			.replace(/</g, '&lt;')
 			.replace(/>/g, '&gt;');
 
-		// Highlight search matches if provided
+		// Highlight search matches if provided (before markdown processing)
 		if (highlightQuery && searchMode === 'keyword') {
 			const regex = new RegExp(`(${escapeRegex(highlightQuery)})`, 'gi');
 			html = html.replace(regex, '<mark class="search-match">$1</mark>');
 		}
 
-		// Math equations (must be processed before code blocks)
-		// Block math: $$...$$ or \[...\]
+		// Process in order to avoid conflicts
+
+		// 1. Code blocks first (to protect their content)
+		html = html.replace(/```(\w*)\n([\s\S]*?)```/g, (match, lang, code) => {
+			return `<pre><code class="language-${lang}">${code}</code></pre>`;
+		});
+
+		// 2. Inline code
+		html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+		// 3. Math equations (block and inline)
 		html = html.replace(/\$\$([^$]+)\$\$/g, (match, equation) => {
 			try {
 				return katex.renderToString(equation, { displayMode: true });
 			} catch (e) {
-				return match; // Fallback if rendering fails
+				return match;
 			}
 		});
 
@@ -310,7 +319,6 @@
 			}
 		});
 
-		// Inline math: $...$ or \(...\)
 		html = html.replace(/\$([^$]+)\$/g, (match, equation) => {
 			try {
 				return katex.renderToString(equation, { displayMode: false });
@@ -327,28 +335,22 @@
 			}
 		});
 
-		// Code blocks (must be after math to avoid conflicts)
-		html = html.replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code class="language-$1">$2</code></pre>');
-
-		// Inline code
-		html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
-
-		// Bold
+		// 4. Bold and italic (be careful with order)
+		html = html.replace(/\*\*\*([^*]+)\*\*\*/g, '<strong><em>$1</em></strong>');
 		html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-
-		// Italic
 		html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
 
-		// Headers
+		// 5. Headers
+		html = html.replace(/^#### (.+)$/gm, '<h4>$1</h4>');
 		html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
 		html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
 		html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>');
 
-		// Links
+		// 6. Links
 		html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
 
-		// Line breaks and paragraphs
-		html = html.replace(/\n\n/g, '</p><p>');
+		// 7. Line breaks (preserve paragraph structure)
+		html = html.replace(/\n\n+/g, '</p><p>');
 		html = html.replace(/\n/g, '<br>');
 
 		// Wrap in paragraph if not already wrapped
