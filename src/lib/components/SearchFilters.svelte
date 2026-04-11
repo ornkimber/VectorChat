@@ -84,7 +84,7 @@
 					{#each Object.entries(filterPresets) as [key, preset]}
 						<button
 							class="preset-btn {activePreset === key ? 'active' : ''}"
-							on:click={() => applyPreset(key)}
+							on:click={() => applyPreset(key as 'conversation' | 'technical' | 'comprehensive' | 'quality')}
 						>
 							<div class="preset-name">{preset.name}</div>
 							<div class="preset-desc">{preset.description}</div>

@@ -38,13 +38,30 @@
 	let messagesWithMatches: string[] = []; // Messages that contain matches
 	let currentMessageIndex = 0; // Which message we're focused on
 	const pageSize = 50;
+	let renderedMessageHtml = new Map<string, string>(); // Cache of rendered HTML for each message
 
-	onMount(async () => {
-		await checkDatabase();
-		if (databaseExists) {
-			await loadConversations();
-			await checkVectorizationStatus();
+	// Reactive: update rendered HTML when conversation or search query changes
+	$: if (selectedConversation || currentSearchQuery) {
+		updateRenderedHtml();
+	}
+
+	async function updateRenderedHtml() {
+		if (!selectedConversation) return;
+		for (const msg of selectedConversation.messages) {
+			const html = await renderMarkdown(msg.content, currentSearchQuery);
+			renderedMessageHtml.set(msg.id, html);
 		}
+		renderedMessageHtml = new Map(renderedMessageHtml); // Trigger reactivity
+	}
+
+	onMount(() => {
+		(async () => {
+			await checkDatabase();
+			if (databaseExists) {
+				await loadConversations();
+				await checkVectorizationStatus();
+			}
+		})();
 
 		// Add keyboard shortcuts for match navigation
 		const handleKeydown = (e: KeyboardEvent) => {
@@ -60,7 +77,7 @@
 
 		window.addEventListener('keydown', handleKeydown);
 
-	return () => {
+		return () => {
 			window.removeEventListener('keydown', handleKeydown);
 		};
 	});
@@ -278,7 +295,7 @@
 		}
 	}
 
-	function renderMarkdown(content: string, highlightQuery: string = ''): string {
+	async function renderMarkdown(content: string, highlightQuery: string = ''): Promise<string> {
 		if (!content) return '';
 
 		// Clean up strange characters (ChatGPT citation markers, etc.)
@@ -383,90 +400,6 @@
 				isPureJSON = false;
 			}
 		}
-		const trimmed = content.trim();
-		let isPureJSON = false;
-
-		// More strict JSON detection
-		if ((trimmed.startsWith('{') && trimmed.endsWith('}')) ||
-		    (trimmed.startsWith('[') && trimmed.endsWith(']'))) {
-			try {
-				// Try to parse as JSON
-				const parsed = JSON.parse(content);
-
-				// Additional check: JSON should be primarily structured data
-				// Not just text that happens to have brackets
-				const jsonStringify = JSON.stringify(parsed);
-				const lengthRatio = jsonStringify.length / content.length;
-
-				// If parsed JSON is similar length to original, it's likely pure JSON
-				// (not text with JSON-like content mixed in)
-				if (lengthRatio > 0.8 && lengthRatio < 1.2) {
-					isPureJSON = true;
-
-					// Format with custom function that breaks long strings
-					const formatJsonWithBreaks = (obj: any, indent = 0): string => {
-						const spacer = '  '.repeat(indent);
-						if (obj === null) return 'null';
-						if (typeof obj === 'boolean') return obj.toString();
-						if (typeof obj === 'number') return obj.toString();
-						if (typeof obj === 'string') {
-							// Break long strings at reasonable intervals
-							const maxLineLength = 80;
-							if (obj.length > maxLineLength) {
-								const words = obj.split(' ');
-								let lines = [];
-								let currentLine = '';
-								for (const word of words) {
-									if ((currentLine + word).length > maxLineLength) {
-										if (currentLine) lines.push(currentLine);
-										currentLine = spacer + '    ' + word;
-									} else {
-										currentLine += (currentLine ? ' ' : '') + word;
-									}
-								}
-								if (currentLine) lines.push(currentLine);
-								return lines.join('\n');
-							}
-							return JSON.stringify(obj);
-						}
-						if (Array.isArray(obj)) {
-							if (obj.length === 0) return '[]';
-							const items = obj.map(item => formatJsonWithBreaks(item, indent + 1));
-							return '[\n' + items.join(',\n') + '\n' + spacer + ']';
-						}
-						if (typeof obj === 'object') {
-							const keys = Object.keys(obj);
-							if (keys.length === 0) return '{}';
-							const items = keys.map(key => {
-								const value = formatJsonWithBreaks(obj[key], indent + 1);
-								return spacer + '  ' + JSON.stringify(key) + ': ' + value;
-							});
-							return '{\n' + items.join(',\n') + '\n' + spacer + '}';
-						}
-						return '';
-					};
-
-					let formatted = formatJsonWithBreaks(parsed);
-
-					// Escape HTML
-					let html = formatted
-						.replace(/&/g, '&amp;')
-						.replace(/</g, '&lt;')
-						.replace(/>/g, '&gt;');
-
-					// Apply search highlighting if needed
-					if (highlightQuery && searchMode === 'keyword') {
-						const regex = new RegExp(`(${escapeRegex(highlightQuery)})`, 'gi');
-						html = html.replace(regex, '<mark class="search-match">$1</mark>');
-					}
-
-					return `<pre><code class="language-json hljs">${html}</code></pre>`;
-				}
-			} catch (e) {
-				// Not valid JSON, continue to normal markdown
-				isPureJSON = false;
-			}
-		}
 
 		// First, escape HTML to prevent XSS
 		let html = content
@@ -486,18 +419,15 @@
 			marked.setOptions({
 				gfm: true, // GitHub Flavored Markdown
 				breaks: true, // Convert line breaks to <br>
-				headerIds: false, // Don't generate IDs for headers
-				mangle: false // Don't mangle email addresses
 			});
 
-			html = marked.parse(html);
+			const parsedHtml = await marked.parse(html); return parsedHtml;
 		} catch (e) {
 			console.error('Markdown parsing error:', e);
 			// Fallback to simple paragraph if markdown fails
-			html = `<p>${html}</p>`;
+			return `<p>${html}</p>`;
 		}
 
-		return html;
 	}
 
 	function escapeRegex(string: string): string {
@@ -658,7 +588,7 @@
 									{/if}
 								</div>
 								<div class="message-content">
-									{@html renderMarkdown(msg.content, currentSearchQuery)}
+									{@html renderedMessageHtml.get(msg.id) || ''}
 								</div>
 							</div>
 						{/if}
