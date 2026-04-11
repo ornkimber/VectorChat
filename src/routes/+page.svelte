@@ -27,6 +27,7 @@
 	let includeToolMessages = false;
 	let includeSystemMessages = false;
 	let minMessageLength = 50;
+	let searchExpanded = false;
 
 	// Search match focusing
 	let currentMatches: number[] = [];
@@ -360,39 +361,50 @@
 			</div>
 		</header>
 
-		<EnhancedSearchBar
-			bind:query
-			bind:searchMode
-			{vectorizationStatus}
-			{loading}
-			on:search={(e) => handleSearch(e)}
-		/>
+		<!-- Search Toggle Button -->
+		<button class="search-toggle-header" on:click={() => searchExpanded = !searchExpanded}>
+			<span class="search-toggle-icon">{searchExpanded ? '▼' : '▶'}</span>
+			<span class="search-toggle-text">{searchExpanded ? 'Hide Search' : 'Show Search'}</span>
+		</button>
 
-		<SearchFilters
-			bind:includeToolMessages
-			bind:includeSystemMessages
-			bind:minMessageLength
-			on:change={() => {
-				// Re-run search with new filters if there's an active search
-				if (isSearching && query.trim()) {
-					handleSearch(new CustomEvent('search', { detail: { query, mode: searchMode } }));
-				}
-			}}
-		/>
+		<!-- Collapsible Search Section -->
+		{#if searchExpanded}
+			<div class="search-section">
+				<EnhancedSearchBar
+					bind:query
+					bind:searchMode
+					{vectorizationStatus}
+					{loading}
+					on:search={(e) => handleSearch(e)}
+				/>
 
-		<div class="search-actions">
-			<button class="help-btn" on:click={() => showSearchGuide = true}>
-				❓ Search Guide
-			</button>
-		</div>
+				<SearchFilters
+					bind:includeToolMessages
+					bind:includeSystemMessages
+					bind:minMessageLength
+					on:change={() => {
+						// Re-run search with new filters if there's an active search
+						if (isSearching && query.trim()) {
+							handleSearch(new CustomEvent('search', { detail: { query, mode: searchMode } }));
+						}
+					}}
+				/>
 
-		{#if isSearching && searchResults.length > 0}
-			<SearchResultsViewer
-				results={searchResults}
-				{searchMode}
-				searchQuery={query}
-				on:select={(e) => selectSearchResult(e.detail)}
-			/>
+				<div class="search-actions">
+					<button class="help-btn" on:click={() => showSearchGuide = true}>
+						❓ Search Guide
+					</button>
+				</div>
+
+				{#if isSearching && searchResults.length > 0}
+					<SearchResultsViewer
+						results={searchResults}
+						{searchMode}
+						searchQuery={query}
+						on:select={(e) => selectSearchResult(e.detail)}
+					/>
+				{/if}
+			</div>
 		{/if}
 
 		<div class="conversation-count">
@@ -519,6 +531,42 @@
 		font-size: 0.75rem;
 	}
 
+	/* Search toggle header */
+	.search-toggle-header {
+		width: 100%;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		background: white;
+		border: none;
+		border-bottom: 1px solid #e5e5e5;
+		cursor: pointer;
+		padding: 0.6rem 0.75rem;
+		transition: background 0.2s ease;
+	}
+
+	.search-toggle-header:hover {
+		background: #f9f9f9;
+	}
+
+	.search-toggle-icon {
+		font-size: 0.7rem;
+		color: #666;
+		transition: transform 0.2s ease;
+	}
+
+	.search-toggle-text {
+		font-weight: 600;
+		color: #333;
+		font-size: 0.8rem;
+	}
+
+	/* Collapsible search section */
+	.search-section {
+		background: #f9f9f9;
+		border-bottom: 1px solid #e5e5e5;
+	}
+
 	.status-ready {
 		color: #00aa00;
 		font-weight: 600;
@@ -530,10 +578,11 @@
 	}
 
 	.conversation-count {
-		padding: 0.75rem 1rem 0.5rem 1rem;
-		font-size: 0.75rem;
+		padding: 0.5rem 0.75rem;
+		font-size: 0.7rem;
 		color: #999;
 		background: #f9f9f9;
+		border-bottom: 1px solid #e5e5e5;
 	}
 
 	.main-content {
@@ -749,19 +798,19 @@
 
 	/* Enhanced search styling */
 	.search-actions {
-		padding: 0.5rem 1rem;
+		padding: 0.5rem 0.75rem;
 		display: flex;
 		gap: 0.5rem;
 	}
 
 	.help-btn {
-		padding: 0.5rem 1rem;
+		padding: 0.4rem 0.75rem;
 		background: #f0f7ff;
 		color: #0066cc;
 		border: 1px solid #0066cc;
-		border-radius: 6px;
+		border-radius: 4px;
 		cursor: pointer;
-		font-size: 0.875rem;
+		font-size: 0.75rem;
 		transition: all 0.2s ease;
 	}
 
