@@ -27,8 +27,6 @@
 	let includeToolMessages = false;
 	let includeSystemMessages = false;
 	let minMessageLength = 50;
-	let compactMode = false;
-	let searchBarExpanded = false;
 
 	// Search match focusing
 	let currentMatches: number[] = [];
@@ -349,95 +347,44 @@
 	}
 </script>
 
-<div class="app-container" class:compact={compactMode}>
-	<!-- Horizontal Search Bar -->
-	<header class="top-search-bar">
-		<div class="search-bar-container">
-			<div class="search-input-wrapper">
-				<input
-					type="text"
-					bind:value={query}
-					placeholder="Search conversations..."
-					class:searching={isSearching}
-					on:keydown={(e) => e.key === 'Enter' && handleSearch(new CustomEvent('search', { detail: { query, mode: searchMode } }))}
-			/>
-			<button
-				class="search-toggle-btn"
-				on:click={() => searchBarExpanded = !searchBarExpanded}
-				title="Toggle search options"
-			>
-				{searchBarExpanded ? '▲' : '▼'}
-			</button>
-		</div>
-
-			{#if searchBarExpanded}
-				<div class="search-options">
-					<div class="search-mode-toggle">
-						<button
-							class="mode-btn {searchMode === 'keyword' ? 'active' : ''}"
-							on:click={() => searchMode = 'keyword'}
-						>
-							🔍 Keyword
-						</button>
-						<button
-							class="mode-btn {searchMode === 'semantic' ? 'active' : ''}"
-							on:click={() => searchMode = 'semantic'}
-						>
-							🧠 Semantic
-						</button>
-					</div>
-
-					{#if searchMode === 'semantic' && vectorizationStatus}
-						<div class="vectorization-status">
-							{Math.round(vectorizationStatus.vectorized_messages / vectorizationStatus.total_messages * 100)}% vectorized
-						</div>
-					{/if}
-				</div>
-			{/if}
-		</div>
-
-		<div class="top-bar-actions">
-			<button
-				class="icon-btn"
-				on:click={() => compactMode = !compactMode}
-				title={compactMode ? 'Normal mode' : 'Compact mode'}
-			>
-				{compactMode ? '📐' : '📏'}
-			</button>
-			<button
-				class="icon-btn"
-				on:click={() => showSearchGuide = true}
-				title="Search help"
-			>
-				❓
-			</button>
-		</div>
-	</header>
-
+<div class="app-container">
 	<aside class="sidebar">
 		<header class="sidebar-header">
-			<h1>Archive</h1>
+			<h1>ChatGPT Archive</h1>
 			<div class="database-info">
 				{#if databaseExists}
-					<span class="status-ready">✓ Ready</span>
+					<span class="status-ready">✓ Database ready</span>
 				{:else}
-					<span class="status-missing">⚠ No DB</span>
+					<span class="status-missing">⚠ Database not found</span>
 				{/if}
 			</div>
 		</header>
 
-		{#if searchBarExpanded}
-			<SearchFilters
-				bind:includeToolMessages
-				bind:includeSystemMessages
-				bind:minMessageLength
-				on:change={() => {
-					if (isSearching && query.trim()) {
-						handleSearch(new CustomEvent('search', { detail: { query, mode: searchMode } }));
-					}
-				}}
-			/>
-		{/if}
+		<EnhancedSearchBar
+			bind:query
+			bind:searchMode
+			{vectorizationStatus}
+			{loading}
+			on:search={(e) => handleSearch(e)}
+		/>
+
+		<SearchFilters
+			bind:includeToolMessages
+			bind:includeSystemMessages
+			bind:minMessageLength
+			on:change={() => {
+				// Re-run search with new filters if there's an active search
+				if (isSearching && query.trim()) {
+					handleSearch(new CustomEvent('search', { detail: { query, mode: searchMode } }));
+				}
+			}}
+		/>
+
+		<div class="search-actions">
+			<button class="help-btn" on:click={() => showSearchGuide = true}>
+				❓ Search Guide
+			</button>
+		</div>
 
 		{#if isSearching && searchResults.length > 0}
 			<SearchResultsViewer
@@ -539,169 +486,36 @@
 	:global(body) {
 		margin: 0;
 		font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
-		font-size: 13px;
 	}
 
 	.app-container {
 		display: flex;
-		flex-direction: column;
 		height: 100vh;
 		overflow: hidden;
 	}
 
-	/* Top horizontal search bar */
-	.top-search-bar {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		padding: 0.5rem 1rem;
-		background: white;
-		border-bottom: 1px solid #e5e5e5;
-		flex-shrink: 0;
-	}
-
-	.search-bar-container {
-		flex: 1;
-		display: flex;
-		flex-direction: column;
-		gap: 0.25rem;
-	}
-
-	.search-input-wrapper {
-		display: flex;
-		gap: 0.25rem;
-	}
-
-	.search-input-wrapper input {
-		flex: 1;
-		padding: 0.5rem 0.75rem;
-		border: 1px solid #ddd;
-		border-radius: 6px;
-		font-size: 13px;
-		background: #f9f9f9;
-		transition: all 0.2s ease;
-	}
-
-	.search-input-wrapper input:focus {
-		outline: none;
-		border-color: #0066cc;
-		background: white;
-		box-shadow: 0 0 0 2px rgba(0, 102, 204, 0.1);
-	}
-
-	.search-input-wrapper input.searching {
-		border-color: #0066cc;
-		background: #f0f7ff;
-	}
-
-	.search-toggle-btn {
-		padding: 0.5rem 0.75rem;
-		background: #f0f7ff;
-		color: #0066cc;
-		border: 1px solid #0066cc;
-		border-radius: 6px;
-		cursor: pointer;
-		font-size: 11px;
-		transition: all 0.2s ease;
-	}
-
-	.search-toggle-btn:hover {
-		background: #0066cc;
-		color: white;
-	}
-
-	.search-options {
-		display: flex;
-		gap: 0.5rem;
-		align-items: center;
-	}
-
-	.search-mode-toggle {
-		display: flex;
-		gap: 0.25rem;
-	}
-
-	.mode-btn {
-		padding: 0.25rem 0.5rem;
-		background: white;
-		color: #666;
-		border: 1px solid #ddd;
-		border-radius: 4px;
-		cursor: pointer;
-		font-size: 11px;
-		transition: all 0.2s ease;
-	}
-
-	.mode-btn:hover {
-		background: #f0f0f0;
-	}
-
-	.mode-btn.active {
-		background: #0066cc;
-		color: white;
-		border-color: #0066cc;
-	}
-
-	.vectorization-status {
-		font-size: 10px;
-		color: #666;
-		padding: 0.25rem 0.5rem;
-		background: #f0f0f0;
-		border-radius: 4px;
-	}
-
-	.top-bar-actions {
-		display: flex;
-		gap: 0.25rem;
-	}
-
-	.icon-btn {
-		padding: 0.5rem;
-		background: #f9f9f9;
-		color: #666;
-		border: 1px solid #ddd;
-		border-radius: 6px;
-		cursor: pointer;
-		font-size: 14px;
-		transition: all 0.2s ease;
-	}
-
-	.icon-btn:hover {
-		background: #f0f0f0;
-		border-color: #bbb;
-	}
-
-	/* Main layout */
-	.app-container :global(.main-layout) {
-		display: flex;
-		flex: 1;
-		overflow: hidden;
-	}
-
 	.sidebar {
-		width: 300px;
+		width: 350px;
 		border-right: 1px solid #e5e5e5;
 		display: flex;
 		flex-direction: column;
 		background: #f9f9f9;
-		flex-shrink: 0;
 	}
 
 	.sidebar-header {
-		padding: 0.5rem 0.75rem;
+		padding: 1rem;
 		background: white;
 		border-bottom: 1px solid #e5e5e5;
-		flex-shrink: 0;
 	}
 
 	.sidebar-header h1 {
-		margin: 0 0 0.25rem 0;
-		font-size: 14px;
+		margin: 0 0 0.75rem 0;
+		font-size: 1.25rem;
 		color: #1a1a1a;
 	}
 
 	.database-info {
-		font-size: 10px;
+		font-size: 0.75rem;
 	}
 
 	.status-ready {
@@ -715,8 +529,8 @@
 	}
 
 	.conversation-count {
-		padding: 0.5rem 0.75rem 0.25rem 0.75rem;
-		font-size: 10px;
+		padding: 0.75rem 1rem 0.5rem 1rem;
+		font-size: 0.75rem;
 		color: #999;
 		background: #f9f9f9;
 	}
@@ -724,36 +538,7 @@
 	.main-content {
 		flex: 1;
 		overflow-y: auto;
-		padding: 1rem;
-	}
-
-	/* Compact mode */
-	.app-container.compact {
-		font-size: 11px;
-	}
-
-	.app-container.compact .sidebar {
-		width: 250px;
-	}
-
-	.app-container.compact .sidebar-header {
-		padding: 0.25rem 0.5rem;
-	}
-
-	.app-container.compact .sidebar-header h1 {
-		font-size: 12px;
-	}
-
-	.app-container.compact .main-content {
-		padding: 0.5rem;
-	}
-
-	.app-container.compact .message {
-		padding: 0.5rem;
-	}
-
-	.app-container.compact .conversation-header h1 {
-		font-size: 1.25rem;
+		padding: 2rem;
 	}
 
 	.empty-state {
@@ -768,19 +553,19 @@
 
 	.empty-state h2 {
 		margin: 0 0 0.5rem 0;
-		font-size: 1.25rem;
+		font-size: 1.5rem;
 	}
 
 	.empty-state p {
 		margin: 0 0 1rem 0;
-		font-size: 0.875rem;
+		font-size: 1rem;
 	}
 
 	.empty-state pre {
 		background: #f5f5f5;
-		padding: 0.75rem;
+		padding: 1rem;
 		border-radius: 4px;
-		font-size: 0.75rem;
+		font-size: 0.875rem;
 		overflow-x: auto;
 	}
 
@@ -790,13 +575,13 @@
 		align-items: center;
 		justify-content: center;
 		height: 100%;
-		gap: 0.75rem;
+		gap: 1rem;
 		color: #666;
 	}
 
 	.spinner-large {
-		width: 30px;
-		height: 30px;
+		width: 40px;
+		height: 40px;
 		border: 3px solid #e0e0e0;
 		border-top-color: #0066cc;
 		border-radius: 50%;
@@ -810,88 +595,86 @@
 	}
 
 	.conversation-detail {
-		max-width: 800px;
+		max-width: 900px;
 		margin: 0 auto;
 	}
 
 	.conversation-header {
-		margin-bottom: 1rem;
-		padding-bottom: 0.75rem;
+		margin-bottom: 2rem;
+		padding-bottom: 1rem;
 		border-bottom: 1px solid #e5e5e5;
 	}
 
 	.conversation-header h1 {
-		margin: 0 0 0.25rem 0;
-		font-size: 1.5rem;
+		margin: 0 0 0.5rem 0;
+		font-size: 2rem;
 		color: #1a1a1a;
 	}
 
 	.conversation-meta {
-		font-size: 0.75rem;
+		font-size: 0.875rem;
 		color: #666;
 	}
 
 	.messages-container {
 		display: flex;
 		flex-direction: column;
-		gap: 1rem;
+		gap: 1.5rem;
 	}
 
 	.message {
-		padding: 0.75rem;
+		padding: 1rem;
 		background: white;
-		border-radius: 6px;
+		border-radius: 8px;
 		border: 1px solid #e5e5e5;
 		transition: box-shadow 0.2s ease;
 	}
 
 	.message:hover {
-		box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 	}
 
 	.message-header {
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		margin-bottom: 0.5rem;
+		margin-bottom: 0.75rem;
 	}
 
 	.message-role {
 		font-weight: 600;
 		color: #0066cc;
 		text-transform: capitalize;
-		font-size: 0.75rem;
 	}
 
 	.message-time {
-		font-size: 0.65rem;
+		font-size: 0.75rem;
 		color: #999;
 	}
 
 	.message-content {
 		color: #333;
-		line-height: 1.5;
+		line-height: 1.6;
 		overflow-wrap: break-word;
-		font-size: 0.875rem;
 	}
 
 	.message-content :global(p) {
-		margin: 0.4rem 0;
+		margin: 0.5rem 0;
 	}
 
 	.message-content :global(h1),
 	.message-content :global(h2),
 	.message-content :global(h3) {
-		margin: 0.75rem 0 0.4rem 0;
+		margin: 1rem 0 0.5rem 0;
 		font-weight: 600;
 	}
 
 	.message-content :global(h1) {
-		font-size: 1.4em;
+		font-size: 1.5em;
 	}
 
 	.message-content :global(h2) {
-		font-size: 1.2em;
+		font-size: 1.25em;
 	}
 
 	.message-content :global(h3) {
@@ -901,20 +684,20 @@
 	.message-content :global(pre) {
 		background: #1e1e1e;
 		color: #d4d4d4;
-		padding: 0.75rem;
-		border-radius: 4px;
+		padding: 1rem;
+		border-radius: 6px;
 		overflow-x: auto;
-		margin: 0.5rem 0;
+		margin: 0.75rem 0;
 		font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
-		font-size: 0.85em;
+		font-size: 0.9em;
 	}
 
 	.message-content :global(code) {
 		background: #f4f4f4;
-		padding: 0.15rem 0.3rem;
+		padding: 0.2rem 0.4rem;
 		border-radius: 3px;
 		font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
-		font-size: 0.85em;
+		font-size: 0.9em;
 		color: #c7254e;
 	}
 
@@ -943,24 +726,47 @@
 
 	.message-content :global(ul),
 	.message-content :global(ol) {
-		margin: 0.4rem 0;
-		padding-left: 1.25rem;
+		margin: 0.5rem 0;
+		padding-left: 1.5rem;
 	}
 
 	.message-content :global(li) {
-		margin: 0.2rem 0;
+		margin: 0.25rem 0;
 	}
 
 	/* KaTeX math styling */
 	.message-content :global(.katex-display) {
-		margin: 0.75rem 0;
-		padding: 0.4rem 0;
+		margin: 1rem 0;
+		padding: 0.5rem 0;
 		overflow-x: auto;
 	}
 
 	.message-content :global(.katex) {
-		font-size: 1.05em;
+		font-size: 1.1em;
 		color: #333;
+	}
+
+	/* Enhanced search styling */
+	.search-actions {
+		padding: 0.5rem 1rem;
+		display: flex;
+		gap: 0.5rem;
+	}
+
+	.help-btn {
+		padding: 0.5rem 1rem;
+		background: #f0f7ff;
+		color: #0066cc;
+		border: 1px solid #0066cc;
+		border-radius: 6px;
+		cursor: pointer;
+		font-size: 0.875rem;
+		transition: all 0.2s ease;
+	}
+
+	.help-btn:hover {
+		background: #0066cc;
+		color: white;
 	}
 
 	/* Match navigation controls */
@@ -968,34 +774,32 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		padding: 0.5rem 0.75rem;
+		padding: 1rem;
 		background: #f0f7ff;
-		border-radius: 6px;
-		margin-bottom: 0.75rem;
-		border: 1px solid #0066cc;
-		flex-wrap: wrap;
-		gap: 0.5rem;
+		border-radius: 8px;
+		margin-bottom: 1rem;
+		border: 2px solid #0066cc;
 	}
 
 	.match-info {
 		font-weight: 600;
 		color: #0066cc;
-		font-size: 0.75rem;
+		font-size: 0.875rem;
 	}
 
 	.match-controls {
 		display: flex;
-		gap: 0.25rem;
+		gap: 0.5rem;
 	}
 
 	.match-controls button {
-		padding: 0.35rem 0.65rem;
+		padding: 0.5rem 1rem;
 		background: white;
 		color: #0066cc;
 		border: 1px solid #0066cc;
-		border-radius: 4px;
+		border-radius: 6px;
 		cursor: pointer;
-		font-size: 0.75rem;
+		font-size: 0.875rem;
 		transition: all 0.2s ease;
 	}
 
@@ -1010,17 +814,19 @@
 	}
 
 	.keyboard-shortcut-hint {
-		font-size: 0.65rem;
+		font-size: 0.75rem;
 		color: #999;
 		font-style: italic;
 		margin-left: auto;
 	}
 
+	/* Search match highlighting */
+
 	/* Focused message highlighting */
 	.message.focused {
 		border: 2px solid #0066cc;
 		background: #f0f7ff;
-		box-shadow: 0 3px 8px rgba(0, 102, 204, 0.15);
+		box-shadow: 0 4px 12px rgba(0, 102, 204, 0.2);
 		animation: focus-pulse 0.3s ease-in-out;
 	}
 
@@ -1029,7 +835,7 @@
 			transform: scale(1);
 		}
 		50% {
-			transform: scale(1.01);
+			transform: scale(1.02);
 		}
 		100% {
 			transform: scale(1);
@@ -1039,10 +845,10 @@
 	/* Search match highlighting */
 	.message-content :global(.search-match) {
 		background: #ffeb3b;
-		padding: 0.1rem 0.2rem;
-		border-radius: 2px;
+		padding: 0.1rem 0.3rem;
+		border-radius: 3px;
 		font-weight: 600;
-		box-shadow: 0 1px 2px rgba(255, 235, 59, 0.3);
+		box-shadow: 0 1px 3px rgba(255, 235, 59, 0.3);
 		animation: match-highlight 0.5s ease-in-out;
 	}
 

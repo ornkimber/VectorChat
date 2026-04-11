@@ -65,56 +65,56 @@
 	.conversation-list {
 		flex: 1;
 		overflow-y: auto;
-		padding: 0.25rem;
+		padding: 0.5rem;
 	}
 
 	.conversation-item {
-		padding: 0.5rem;
-		margin-bottom: 0.25rem;
+		padding: 1rem;
+		margin-bottom: 0.5rem;
 		background: white;
-		border-radius: 4px;
+		border-radius: 8px;
 		cursor: pointer;
-		transition: all 0.15s ease;
+		transition: all 0.2s ease;
 		border: 1px solid transparent;
 	}
 
 	.conversation-item:hover {
-		background: #f5f5f5;
-		border-color: #ddd;
+		background: #f0f0f0;
+		border-color: #d0d0d0;
+		transform: translateY(-1px);
 	}
 
 	.conversation-item:focus {
-		outline: 1px solid #0066cc;
-		outline-offset: 1px;
+		outline: 2px solid #0066cc;
+		outline-offset: 2px;
 	}
 
 	.conversation-title {
 		font-weight: 600;
-		margin-bottom: 0.15rem;
+		margin-bottom: 0.25rem;
 		color: #1a1a1a;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-size: 0.8rem;
 	}
 
 	.conversation-preview {
-		font-size: 0.7rem;
+		font-size: 0.875rem;
 		color: #666;
-		margin-bottom: 0.25rem;
+		margin-bottom: 0.5rem;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
 		-webkit-box-orient: vertical;
-		line-height: 1.3;
-		max-height: 1.82em;
+		line-height: 1.4;
+		max-height: 2.8em;
 	}
 
 	.conversation-meta {
 		display: flex;
 		justify-content: space-between;
-		font-size: 0.65rem;
+		font-size: 0.75rem;
 		color: #999;
 	}
 
@@ -122,15 +122,14 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		padding: 0.75rem;
-		gap: 0.4rem;
+		padding: 1rem;
+		gap: 0.5rem;
 		color: #666;
-		font-size: 0.75rem;
 	}
 
 	.spinner {
-		width: 12px;
-		height: 12px;
+		width: 16px;
+		height: 16px;
 		border: 2px solid #e0e0e0;
 		border-top-color: #0066cc;
 		border-radius: 50%;
@@ -144,9 +143,8 @@
 	}
 
 	.empty-state {
-		padding: 1.5rem 0.75rem;
+		padding: 2rem 1rem;
 		text-align: center;
 		color: #999;
-		font-size: 0.75rem;
 	}
 </style>
