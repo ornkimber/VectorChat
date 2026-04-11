@@ -34,6 +34,8 @@
 	let currentMatchIndex = 0;
 	let currentSearchQuery = '';
 	let focusedMessageId: string | null = null;
+	let messagesWithMatches: string[] = []; // Messages that contain matches
+	let currentMessageIndex = 0; // Which message we're focused on
 	const pageSize = 50;
 
 	onMount(async () => {
@@ -188,49 +190,36 @@
 		currentMatchIndex = 0;
 		currentSearchQuery = '';
 		focusedMessageId = null;
+		messagesWithMatches = [];
+		currentMessageIndex = 0;
 		currentPage = 0;
 		conversations = [];
 		loadConversations();
 	}
 
 	function nextMatch() {
-		if (currentMatches.length === 0) return;
-		currentMatchIndex = (currentMatchIndex + 1) % currentMatches.length;
-		focusOnCurrentMatch();
+		if (messagesWithMatches.length === 0) return;
+		currentMessageIndex = (currentMessageIndex + 1) % messagesWithMatches.length;
+		focusedMessageId = messagesWithMatches[currentMessageIndex];
+		scrollToFocusedMessage();
 	}
 
 	function previousMatch() {
-		if (currentMatches.length === 0) return;
-		currentMatchIndex = (currentMatchIndex - 1 + currentMatches.length) % currentMatches.length;
-		focusOnCurrentMatch();
+		if (messagesWithMatches.length === 0) return;
+		currentMessageIndex = (currentMessageIndex - 1 + messagesWithMatches.length) % messagesWithMatches.length;
+		focusedMessageId = messagesWithMatches[currentMessageIndex];
+		scrollToFocusedMessage();
 	}
 
-	function focusOnCurrentMatch() {
-		if (!selectedConversation || currentMatches.length === 0) return;
+	function scrollToFocusedMessage() {
+		if (!focusedMessageId) return;
 
-		// Find the message that contains the current match
-		const matchPosition = currentMatches[currentMatchIndex];
-		let currentPosition = 0;
-
-		for (const msg of selectedConversation.messages) {
-			if (msg.content.length >= matchPosition) {
-				currentPosition += msg.content.length;
-				if (currentPosition > matchPosition) {
-					// This message contains the match
-					focusedMessageId = msg.id;
-
-					// Scroll to the focused message
-					setTimeout(() => {
-						const element = document.getElementById(`message-${msg.id}`);
-						if (element) {
-							element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-						}
-					}, 100);
-					break;
-				}
+		setTimeout(() => {
+			const element = document.getElementById(`message-${focusedMessageId}`);
+			if (element) {
+				element.scrollIntoView({ behavior: 'smooth', block: 'center' });
 			}
-			currentPosition += msg.content.length;
-		}
+		}, 100);
 	}
 
 	async function selectConversation(id: string) {
@@ -239,6 +228,11 @@
 		try {
 			selectedConversation = await api.getConversation(id);
 			console.log('Conversation loaded:', selectedConversation?.conversation?.title);
+
+			// Find which messages contain search matches
+			if (currentSearchQuery && searchMode === 'keyword') {
+				findMessagesWithMatches();
+			}
 
 			// Clear search state when manually selecting a conversation
 			if (isSearching && !focusedMessageId) {
@@ -262,7 +256,28 @@
 		}
 	}
 
-	function renderMarkdown(content: string, highlightQuery: string = '', currentMatchPosition: number = -1): string {
+	function findMessagesWithMatches() {
+		if (!selectedConversation || !currentSearchQuery) return;
+
+		messagesWithMatches = [];
+		const regex = new RegExp(escapeRegex(currentSearchQuery), 'gi');
+
+		for (const msg of selectedConversation.messages) {
+			if (msg.content && regex.test(msg.content)) {
+				messagesWithMatches.push(msg.id);
+			}
+		}
+
+		// Set current message index to the focused message if it has matches
+		if (focusedMessageId && messagesWithMatches.includes(focusedMessageId)) {
+			currentMessageIndex = messagesWithMatches.indexOf(focusedMessageId);
+		} else if (messagesWithMatches.length > 0) {
+			currentMessageIndex = 0;
+			focusedMessageId = messagesWithMatches[0];
+		}
+	}
+
+	function renderMarkdown(content: string, highlightQuery: string = ''): string {
 		if (!content) return '';
 
 		// Escape HTML first to prevent XSS
@@ -274,12 +289,7 @@
 		// Highlight search matches if provided
 		if (highlightQuery && searchMode === 'keyword') {
 			const regex = new RegExp(`(${escapeRegex(highlightQuery)})`, 'gi');
-			let matchCount = 0;
-			html = html.replace(regex, (match) => {
-				matchCount++;
-				const isCurrentMatch = matchCount === currentMatchPosition;
-				return `<mark class="search-match ${isCurrentMatch ? 'current-match' : ''}">${match}</mark>`;
-			});
+			html = html.replace(regex, '<mark class="search-match">$1</mark>');
 		}
 
 		// Math equations (must be processed before code blocks)
@@ -354,46 +364,21 @@
 	}
 
 	function getMessageMatchInfo(msg: any, msgIndex: number) {
-		if (!currentSearchQuery || searchMode !== 'keyword' || currentMatches.length === 0) {
+		if (!currentSearchQuery || searchMode !== 'keyword') {
 			return { hasMatches: false, count: 0, currentMatch: 0 };
 		}
 
 		// Find all matches in this message
-		const messageMatches: number[] = [];
 		const regex = new RegExp(escapeRegex(currentSearchQuery), 'gi');
-		let match;
-		while ((match = regex.exec(msg.content)) !== null) {
-			messageMatches.push(match.index);
-		}
+		const matches = msg.content.match(regex);
 
-		// Check if current global match is in this message
-		const currentMatchPosition = currentMatches[currentMatchIndex];
-		const currentPosition = 0;
-		let position = 0;
-		for (let i = 0; i < msgIndex; i++) {
-			if (selectedConversation.messages[i]) {
-				position += selectedConversation.messages[i].content.length;
-			}
-		}
-
-		const isCurrentMessage = currentMatchPosition >= position && currentMatchPosition < position + msg.content.length;
-
-		// Find which match within this message is current
-		let currentMatchInMessage = 0;
-		if (isCurrentMessage && messageMatches.length > 0) {
-			const relativePosition = currentMatchPosition - position;
-			for (let i = 0; i < messageMatches.length; i++) {
-				if (messageMatches[i] === relativePosition) {
-					currentMatchInMessage = i + 1;
-					break;
-				}
-			}
-		}
+		const matchCount = matches ? matches.length : 0;
+		const isCurrentMessage = focusedMessageId === msg.id;
 
 		return {
-			hasMatches: messageMatches.length > 0,
-			count: messageMatches.length,
-			currentMatch: currentMatchInMessage
+			hasMatches: matchCount > 0,
+			count: matchCount,
+			currentMatch: isCurrentMessage ? 1 : 0 // Highlight all matches if this is the current message
 		};
 	}
 </script>
@@ -497,16 +482,16 @@
 				</header>
 
 				<div class="messages-container">
-					{#if currentMatches.length > 0}
+					{#if messagesWithMatches.length > 0}
 						<div class="match-navigation">
 							<span class="match-info">
-								{currentMatchIndex + 1} of {currentMatches.length} matches
+								Message {currentMessageIndex + 1} of {messagesWithMatches.length} with matches
 							</span>
 							<div class="match-controls">
-								<button on:click={previousMatch} disabled={currentMatches.length === 0}>
+								<button on:click={previousMatch} disabled={messagesWithMatches.length === 0}>
 									⬅️ Previous
 								</button>
-								<button on:click={nextMatch} disabled={currentMatches.length === 0}>
+								<button on:click={nextMatch} disabled={messagesWithMatches.length === 0}>
 									Next ➡️
 								</button>
 							</div>
@@ -530,7 +515,7 @@
 									{/if}
 								</div>
 								<div class="message-content">
-									{@html renderMarkdown(msg.content, currentSearchQuery, getMessageMatchInfo(msg, index).currentMatch)}
+									{@html renderMarkdown(msg.content, currentSearchQuery)}
 								</div>
 							</div>
 						{/if}
@@ -979,39 +964,19 @@
 		margin-left: auto;
 	}
 
-	/* Search match highlighting - all matches */
+	/* Search match highlighting - all matches get same styling */
 	.message-content :global(.search-match) {
-		background: #fff3cd;
-		padding: 0.1rem 0.2rem;
-		border-radius: 2px;
-		font-weight: 500;
-		border: 1px solid #ffc107;
-	}
-
-	/* Current match - more prominent */
-	.message-content :global(.current-match) {
 		background: #ffeb3b;
-		padding: 0.15rem 0.3rem;
+		padding: 0.1rem 0.3rem;
 		border-radius: 3px;
+		font-weight: 600;
+		box-shadow: 0 1px 3px rgba(255, 235, 59, 0.3);
+	}
+
+	/* Current message gets extra highlight via focused class */
+	.message.focused :global(.search-match) {
+		background: #ffc107;
+		box-shadow: 0 2px 6px rgba(255, 193, 7, 0.6);
 		font-weight: 700;
-		box-shadow: 0 2px 4px rgba(255, 235, 59, 0.5);
-		border: 2px solid #f57f17;
-		animation: current-match-pulse 2s ease-in-out infinite;
-	}
-
-	@keyframes current-match-pulse {
-		0%, 100% {
-			transform: scale(1);
-			box-shadow: 0 2px 4px rgba(255, 235, 59, 0.5);
-		}
-		50% {
-			transform: scale(1.05);
-			box-shadow: 0 3px 8px rgba(255, 235, 59, 0.8);
-		}
-	}
-
-	/* Legacy highlight for backwards compatibility */
-	.message-content :global(.search-match):not(.current-match) {
-		animation: none;
 	}
 </style>
