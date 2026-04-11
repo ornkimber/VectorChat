@@ -288,11 +288,55 @@
 
 		if (isPureJSON) {
 			try {
-				// Parse and format JSON with proper indentation
+				// Parse JSON
 				const parsed = JSON.parse(content);
-				const formatted = JSON.stringify(parsed, null, 2); // 2-space indentation
 
-				// Escape HTML while preserving structure
+				// Format with custom function that breaks long strings
+				const formatJsonWithBreaks = (obj: any, indent = 0): string => {
+					const spacer = '  '.repeat(indent);
+					if (obj === null) return 'null';
+					if (typeof obj === 'boolean') return obj.toString();
+					if (typeof obj === 'number') return obj.toString();
+					if (typeof obj === 'string') {
+						// Break long strings at reasonable intervals
+						const maxLineLength = 80;
+						if (obj.length > maxLineLength) {
+							const words = obj.split(' ');
+							let lines = [];
+							let currentLine = '';
+							for (const word of words) {
+								if ((currentLine + word).length > maxLineLength) {
+									if (currentLine) lines.push(currentLine);
+									currentLine = spacer + '    ' + word;
+								} else {
+									currentLine += (currentLine ? ' ' : '') + word;
+								}
+							}
+							if (currentLine) lines.push(currentLine);
+							return lines.join('\n');
+						}
+						return JSON.stringify(obj);
+					}
+					if (Array.isArray(obj)) {
+						if (obj.length === 0) return '[]';
+						const items = obj.map(item => formatJsonWithBreaks(item, indent + 1));
+						return '[\n' + items.join(',\n') + '\n' + spacer + ']';
+					}
+					if (typeof obj === 'object') {
+						const keys = Object.keys(obj);
+						if (keys.length === 0) return '{}';
+						const items = keys.map(key => {
+							const value = formatJsonWithBreaks(obj[key], indent + 1);
+							return spacer + '  ' + JSON.stringify(key) + ': ' + value;
+						});
+						return '{\n' + items.join(',\n') + '\n' + spacer + '}';
+					}
+					return '';
+				};
+
+				let formatted = formatJsonWithBreaks(parsed);
+
+				// Escape HTML
 				let html = formatted
 					.replace(/&/g, '&amp;')
 					.replace(/</g, '&lt;')
