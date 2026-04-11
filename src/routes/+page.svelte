@@ -262,7 +262,7 @@
 		}
 	}
 
-	function renderMarkdown(content: string, highlightQuery: string = ''): string {
+	function renderMarkdown(content: string, highlightQuery: string = '', currentMatchPosition: number = -1): string {
 		if (!content) return '';
 
 		// Escape HTML first to prevent XSS
@@ -274,7 +274,12 @@
 		// Highlight search matches if provided
 		if (highlightQuery && searchMode === 'keyword') {
 			const regex = new RegExp(`(${escapeRegex(highlightQuery)})`, 'gi');
-			html = html.replace(regex, '<mark class="search-match">$1</mark>');
+			let matchCount = 0;
+			html = html.replace(regex, (match) => {
+				matchCount++;
+				const isCurrentMatch = matchCount === currentMatchPosition;
+				return `<mark class="search-match ${isCurrentMatch ? 'current-match' : ''}">${match}</mark>`;
+			});
 		}
 
 		// Math equations (must be processed before code blocks)
@@ -346,6 +351,50 @@
 
 	function escapeRegex(string: string): string {
 		return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	}
+
+	function getMessageMatchInfo(msg: any, msgIndex: number) {
+		if (!currentSearchQuery || searchMode !== 'keyword' || currentMatches.length === 0) {
+			return { hasMatches: false, count: 0, currentMatch: 0 };
+		}
+
+		// Find all matches in this message
+		const messageMatches: number[] = [];
+		const regex = new RegExp(escapeRegex(currentSearchQuery), 'gi');
+		let match;
+		while ((match = regex.exec(msg.content)) !== null) {
+			messageMatches.push(match.index);
+		}
+
+		// Check if current global match is in this message
+		const currentMatchPosition = currentMatches[currentMatchIndex];
+		const currentPosition = 0;
+		let position = 0;
+		for (let i = 0; i < msgIndex; i++) {
+			if (selectedConversation.messages[i]) {
+				position += selectedConversation.messages[i].content.length;
+			}
+		}
+
+		const isCurrentMessage = currentMatchPosition >= position && currentMatchPosition < position + msg.content.length;
+
+		// Find which match within this message is current
+		let currentMatchInMessage = 0;
+		if (isCurrentMessage && messageMatches.length > 0) {
+			const relativePosition = currentMatchPosition - position;
+			for (let i = 0; i < messageMatches.length; i++) {
+				if (messageMatches[i] === relativePosition) {
+					currentMatchInMessage = i + 1;
+					break;
+				}
+			}
+		}
+
+		return {
+			hasMatches: messageMatches.length > 0,
+			count: messageMatches.length,
+			currentMatch: currentMatchInMessage
+		};
 	}
 </script>
 
@@ -467,17 +516,21 @@
 						</div>
 					{/if}
 
-					{#each selectedConversation.messages as msg}
+					{#each selectedConversation.messages as msg, index}
 						{#if msg.content.trim() !== '' && msg.author_role !== 'system'}
-							<div class="message {focusedMessageId === msg.id ? 'focused' : ''}" style="margin-left: {msg.depth * 20}px" id="message-{msg.id}">
+							{@const matchInfo = getMessageMatchInfo(msg, index)}
+							<div class="message {focusedMessageId === msg.id ? 'focused' : ''} {matchInfo.hasMatches ? 'has-matches' : ''}" style="margin-left: {msg.depth * 20}px" id="message-{msg.id}">
 								<div class="message-header">
 									<span class="message-role">{msg.author_role}</span>
 									<span class="message-time">
 										{new Date(msg.create_time * 1000).toLocaleString()}
 									</span>
+									{#if matchInfo.hasMatches}
+										<span class="match-badge">{matchInfo.count} match{matchInfo.count > 1 ? 'es' : ''}</span>
+									{/if}
 								</div>
 								<div class="message-content">
-									{@html renderMarkdown(msg.content, currentSearchQuery)}
+									{@html renderMarkdown(msg.content, currentSearchQuery, getMessageMatchInfo(msg, index).currentMatch)}
 								</div>
 							</div>
 						{/if}
@@ -899,6 +952,10 @@
 		animation: focus-pulse 0.3s ease-in-out;
 	}
 
+	.message.has-matches {
+		border-left: 3px solid #ffeb3b;
+	}
+
 	@keyframes focus-pulse {
 		0% {
 			transform: scale(1);
@@ -911,22 +968,50 @@
 		}
 	}
 
-	/* Search match highlighting */
-	.message-content :global(.search-match) {
+	/* Match badge in message header */
+	.match-badge {
+		font-size: 0.7rem;
 		background: #ffeb3b;
-		padding: 0.1rem 0.3rem;
-		border-radius: 3px;
+		color: #333;
+		padding: 0.15rem 0.4rem;
+		border-radius: 10px;
 		font-weight: 600;
-		box-shadow: 0 1px 3px rgba(255, 235, 59, 0.3);
-		animation: match-highlight 0.5s ease-in-out;
+		margin-left: auto;
 	}
 
-	@keyframes match-highlight {
-		0% {
-			background: #ff9800;
+	/* Search match highlighting - all matches */
+	.message-content :global(.search-match) {
+		background: #fff3cd;
+		padding: 0.1rem 0.2rem;
+		border-radius: 2px;
+		font-weight: 500;
+		border: 1px solid #ffc107;
+	}
+
+	/* Current match - more prominent */
+	.message-content :global(.current-match) {
+		background: #ffeb3b;
+		padding: 0.15rem 0.3rem;
+		border-radius: 3px;
+		font-weight: 700;
+		box-shadow: 0 2px 4px rgba(255, 235, 59, 0.5);
+		border: 2px solid #f57f17;
+		animation: current-match-pulse 2s ease-in-out infinite;
+	}
+
+	@keyframes current-match-pulse {
+		0%, 100% {
+			transform: scale(1);
+			box-shadow: 0 2px 4px rgba(255, 235, 59, 0.5);
 		}
-		100% {
-			background: #ffeb3b;
+		50% {
+			transform: scale(1.05);
+			box-shadow: 0 3px 8px rgba(255, 235, 59, 0.8);
 		}
+	}
+
+	/* Legacy highlight for backwards compatibility */
+	.message-content :global(.search-match):not(.current-match) {
+		animation: none;
 	}
 </style>
