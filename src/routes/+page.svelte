@@ -7,6 +7,7 @@
 	import { onMount } from 'svelte';
 	import { api, type Conversation, type ConversationDetail, type SearchResult, type VectorizationStatus } from '$lib/services/tauri';
 	import katex from 'katex';
+	import { marked } from 'marked';
 
 	// Keyboard shortcuts
 	let showKeyboardShortcuts = false;
@@ -292,70 +293,21 @@
 			html = html.replace(regex, '<mark class="search-match">$1</mark>');
 		}
 
-		// Process in order to avoid conflicts
+		// Use marked library for proper markdown parsing
+		try {
+			// Configure marked to be safe and handle various markdown features
+			marked.setOptions({
+				gfm: true, // GitHub Flavored Markdown
+				breaks: true, // Convert line breaks to <br>
+				headerIds: false, // Don't generate IDs for headers
+				mangle: false // Don't mangle email addresses
+			});
 
-		// 1. Code blocks first (to protect their content)
-		html = html.replace(/```(\w*)\n([\s\S]*?)```/g, (match, lang, code) => {
-			return `<pre><code class="language-${lang}">${code}</code></pre>`;
-		});
-
-		// 2. Inline code
-		html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
-
-		// 3. Math equations (block and inline)
-		html = html.replace(/\$\$([^$]+)\$\$/g, (match, equation) => {
-			try {
-				return katex.renderToString(equation, { displayMode: true });
-			} catch (e) {
-				return match;
-			}
-		});
-
-		html = html.replace(/\\\[(.+?)\\\]/gs, (match, equation) => {
-			try {
-				return katex.renderToString(equation, { displayMode: true });
-			} catch (e) {
-				return match;
-			}
-		});
-
-		html = html.replace(/\$([^$]+)\$/g, (match, equation) => {
-			try {
-				return katex.renderToString(equation, { displayMode: false });
-			} catch (e) {
-				return match;
-			}
-		});
-
-		html = html.replace(/\\\((.+?)\\\)/g, (match, equation) => {
-			try {
-				return katex.renderToString(equation, { displayMode: false });
-			} catch (e) {
-				return match;
-			}
-		});
-
-		// 4. Bold and italic (be careful with order)
-		html = html.replace(/\*\*\*([^*]+)\*\*\*/g, '<strong><em>$1</em></strong>');
-		html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-		html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
-
-		// 5. Headers
-		html = html.replace(/^#### (.+)$/gm, '<h4>$1</h4>');
-		html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
-		html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
-		html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>');
-
-		// 6. Links
-		html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
-
-		// 7. Line breaks (preserve paragraph structure)
-		html = html.replace(/\n\n+/g, '</p><p>');
-		html = html.replace(/\n/g, '<br>');
-
-		// Wrap in paragraph if not already wrapped
-		if (!html.startsWith('<')) {
-			html = '<p>' + html + '</p>';
+			html = marked.parse(html);
+		} catch (e) {
+			console.error('Markdown parsing error:', e);
+			// Fallback to simple paragraph if markdown fails
+			html = `<p>${html}</p>`;
 		}
 
 		return html;
