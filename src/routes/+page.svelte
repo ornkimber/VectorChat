@@ -292,25 +292,23 @@
 				const parsed = JSON.parse(content);
 				const formatted = JSON.stringify(parsed, null, 2); // 2-space indentation
 
-				console.log('Formatted JSON:', formatted); // Debug: check if line breaks exist
+				// Split by lines and process each line separately to preserve formatting
+				const lines = formatted.split('\n');
+				const processedLines = lines.map(line => {
+					// Escape HTML for each line
+					return line
+						.replace(/&/g, '&amp;')
+						.replace(/</g, '&lt;')
+						.replace(/>/g, '&gt;');
+				});
 
-				// Don't escape HTML for JSON content - we want to preserve formatting
-				let html = formatted;
+				// Apply search highlighting to each line
+				let html = processedLines.join('\n');
 
-				// Only escape HTML characters that aren't part of JSON structure
-				// But keep the newlines and formatting intact
-				html = html
-					.replace(/&/g, '&amp;')
-					.replace(/</g, '&lt;')
-					.replace(/>/g, '&gt;');
-
-				// Apply search highlighting if needed
 				if (highlightQuery && searchMode === 'keyword') {
 					const regex = new RegExp(`(${escapeRegex(highlightQuery)})`, 'gi');
 					html = html.replace(regex, '<mark class="search-match">$1</mark>');
 				}
-
-				console.log('Final HTML:', html); // Debug: check final HTML
 
 				return `<pre><code class="language-json hljs">${html}</code></pre>`;
 			} catch (e) {
