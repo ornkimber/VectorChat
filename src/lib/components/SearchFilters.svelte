@@ -144,14 +144,14 @@
 <style>
 	.search-filters {
 		background: white;
-		border-radius: 8px;
-		margin-bottom: 1rem;
+		border-radius: 4px;
+		margin-bottom: 0.5rem;
 		overflow: hidden;
 		border: 1px solid #e5e5e5;
 	}
 
 	.filters-header {
-		padding: 0.75rem 1rem;
+		padding: 0.4rem 0.6rem;
 		background: #f9f9f9;
 		border-bottom: 1px solid #e5e5e5;
 	}
@@ -160,12 +160,12 @@
 		width: 100%;
 		display: flex;
 		align-items: center;
-		gap: 0.5rem;
+		gap: 0.3rem;
 		background: none;
 		border: none;
 		cursor: pointer;
-		padding: 0.5rem;
-		border-radius: 6px;
+		padding: 0.3rem;
+		border-radius: 4px;
 		transition: background 0.2s ease;
 	}
 
@@ -174,7 +174,7 @@
 	}
 
 	.toggle-icon {
-		font-size: 0.75rem;
+		font-size: 0.65rem;
 		color: #666;
 		transition: transform 0.2s ease;
 	}
@@ -184,39 +184,40 @@
 		color: #333;
 		flex: 1;
 		text-align: left;
+		font-size: 0.75rem;
 	}
 
 	.filter-status {
-		font-size: 0.75rem;
+		font-size: 0.65rem;
 		color: #666;
 	}
 
 	.filters-content {
-		padding: 1rem;
+		padding: 0.5rem;
 	}
 
 	.filter-presets {
-		margin-bottom: 1.5rem;
+		margin-bottom: 0.75rem;
 	}
 
 	.filter-presets h4 {
-		margin: 0 0 0.75rem 0;
-		font-size: 0.875rem;
+		margin: 0 0 0.4rem 0;
+		font-size: 0.7rem;
 		color: #666;
 		text-transform: uppercase;
-		letter-spacing: 0.5px;
+		letter-spacing: 0.3px;
 	}
 
 	.preset-buttons {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		gap: 0.5rem;
+		gap: 0.25rem;
 	}
 
 	.preset-btn {
-		padding: 0.75rem;
-		border: 2px solid #e5e5e5;
-		border-radius: 8px;
+		padding: 0.4rem;
+		border: 1px solid #e5e5e5;
+		border-radius: 4px;
 		background: white;
 		cursor: pointer;
 		transition: all 0.2s ease;
@@ -236,41 +237,43 @@
 	.preset-name {
 		font-weight: 600;
 		color: #333;
-		margin-bottom: 0.25rem;
+		margin-bottom: 0.1rem;
+		font-size: 0.7rem;
 	}
 
 	.preset-desc {
-		font-size: 0.75rem;
+		font-size: 0.6rem;
 		color: #666;
-		line-height: 1.3;
+		line-height: 1.2;
 	}
 
 	.custom-filters h4 {
-		margin: 0 0 0.75rem 0;
-		font-size: 0.875rem;
+		margin: 0 0 0.4rem 0;
+		font-size: 0.7rem;
 		color: #666;
 		text-transform: uppercase;
-		letter-spacing: 0.5px;
+		letter-spacing: 0.3px;
 		border-top: 1px solid #e5e5e5;
-		padding-top: 1rem;
+		padding-top: 0.5rem;
 	}
 
 	.filter-group {
-		margin-bottom: 1rem;
-		padding: 0.75rem;
+		margin-bottom: 0.5rem;
+		padding: 0.4rem;
 		background: #fafafa;
-		border-radius: 6px;
+		border-radius: 4px;
 		border: 1px solid #f0f0f0;
 	}
 
 	.filter-label {
 		display: flex;
 		align-items: center;
-		gap: 0.5rem;
+		gap: 0.3rem;
 		font-weight: 500;
 		color: #333;
-		margin-bottom: 0.25rem;
+		margin-bottom: 0.15rem;
 		cursor: pointer;
+		font-size: 0.7rem;
 	}
 
 	.filter-label input[type="checkbox"] {
@@ -279,18 +282,18 @@
 
 	.filter-group small {
 		display: block;
-		margin-left: 1.5rem;
+		margin-left: 1.2rem;
 		color: #999;
-		font-size: 0.75rem;
-		line-height: 1.3;
+		font-size: 0.6rem;
+		line-height: 1.2;
 	}
 
 	.length-input {
-		width: 80px;
-		padding: 0.25rem 0.5rem;
+		width: 60px;
+		padding: 0.2rem 0.4rem;
 		border: 1px solid #ddd;
-		border-radius: 4px;
-		font-size: 0.875rem;
+		border-radius: 3px;
+		font-size: 0.7rem;
 		text-align: center;
 	}
 
