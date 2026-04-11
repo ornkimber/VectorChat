@@ -292,8 +292,14 @@
 				const parsed = JSON.parse(content);
 				const formatted = JSON.stringify(parsed, null, 2); // 2-space indentation
 
-				// Escape HTML for security
-				let html = formatted
+				console.log('Formatted JSON:', formatted); // Debug: check if line breaks exist
+
+				// Don't escape HTML for JSON content - we want to preserve formatting
+				let html = formatted;
+
+				// Only escape HTML characters that aren't part of JSON structure
+				// But keep the newlines and formatting intact
+				html = html
 					.replace(/&/g, '&amp;')
 					.replace(/</g, '&lt;')
 					.replace(/>/g, '&gt;');
@@ -303,6 +309,8 @@
 					const regex = new RegExp(`(${escapeRegex(highlightQuery)})`, 'gi');
 					html = html.replace(regex, '<mark class="search-match">$1</mark>');
 				}
+
+				console.log('Final HTML:', html); // Debug: check final HTML
 
 				return `<pre><code class="language-json hljs">${html}</code></pre>`;
 			} catch (e) {
