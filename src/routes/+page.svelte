@@ -288,11 +288,12 @@
 
 		if (isPureJSON) {
 			try {
-				// Validate it's actually JSON
-				JSON.parse(content);
+				// Parse and format JSON with proper indentation
+				const parsed = JSON.parse(content);
+				const formatted = JSON.stringify(parsed, null, 2); // 2-space indentation
 
-				// If valid JSON, format it as a code block
-				let html = content
+				// Escape HTML for security
+				let html = formatted
 					.replace(/&/g, '&amp;')
 					.replace(/</g, '&lt;')
 					.replace(/>/g, '&gt;');
