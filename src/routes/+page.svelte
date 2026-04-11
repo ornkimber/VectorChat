@@ -8,7 +8,6 @@
 	import { api, type Conversation, type ConversationDetail, type SearchResult, type VectorizationStatus } from '$lib/services/tauri';
 	import katex from 'katex';
 	import { marked } from 'marked';
-	import { highlightElement } from 'highlight.js';
 
 	// Keyboard shortcuts
 	let showKeyboardShortcuts = false;
@@ -282,13 +281,17 @@
 	function renderMarkdown(content: string, highlightQuery: string = ''): string {
 		if (!content) return '';
 
-		// First, check if this is pure JSON content
-		if (content.trim().startsWith('{') || content.trim().startsWith('[')) {
+		// First, check if this is pure JSON content (simple heuristic)
+		const trimmed = content.trim();
+		const isPureJSON = (trimmed.startsWith('{') && trimmed.endsWith('}')) ||
+		                  (trimmed.startsWith('[') && trimmed.endsWith(']'));
+
+		if (isPureJSON) {
 			try {
-				// Try to parse as JSON to validate it
+				// Validate it's actually JSON
 				JSON.parse(content);
 
-				// If valid JSON, format it with syntax highlighting
+				// If valid JSON, format it as a code block
 				let html = content
 					.replace(/&/g, '&amp;')
 					.replace(/</g, '&lt;')
@@ -300,9 +303,10 @@
 					html = html.replace(regex, '<mark class="search-match">$1</mark>');
 				}
 
-				return `<pre><code class="language-json">${html}</code></pre>`;
+				return `<pre><code class="language-json hljs">${html}</code></pre>`;
 			} catch (e) {
-				// Not valid JSON, continue with normal markdown processing
+				// Not valid JSON, fall through to normal markdown
+				console.log('Content looks like JSON but failed to parse:', e);
 			}
 		}
 
@@ -325,19 +329,7 @@
 				gfm: true, // GitHub Flavored Markdown
 				breaks: true, // Convert line breaks to <br>
 				headerIds: false, // Don't generate IDs for headers
-				mangle: false, // Don't mangle email addresses
-				highlight: function(code, lang) {
-					if (lang && highlightElement) {
-						try {
-							// Try to highlight the code
-							const language = lang || 'json';
-							return `<code class="hljs language-${language}">${code}</code>`;
-						} catch (e) {
-							return `<code class="hljs">${code}</code>`;
-						}
-					}
-					return `<code>${code}</code>`;
-				}
+				mangle: false // Don't mangle email addresses
 			});
 
 			html = marked.parse(html);
