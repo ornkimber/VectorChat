@@ -8,6 +8,7 @@
 	import { api, type Conversation, type ConversationDetail, type SearchResult, type VectorizationStatus } from '$lib/services/tauri';
 	import katex from 'katex';
 	import { marked } from 'marked';
+	import { highlightElement } from 'highlight.js';
 
 	// Keyboard shortcuts
 	let showKeyboardShortcuts = false;
@@ -281,6 +282,30 @@
 	function renderMarkdown(content: string, highlightQuery: string = ''): string {
 		if (!content) return '';
 
+		// First, check if this is pure JSON content
+		if (content.trim().startsWith('{') || content.trim().startsWith('[')) {
+			try {
+				// Try to parse as JSON to validate it
+				JSON.parse(content);
+
+				// If valid JSON, format it with syntax highlighting
+				let html = content
+					.replace(/&/g, '&amp;')
+					.replace(/</g, '&lt;')
+					.replace(/>/g, '&gt;');
+
+				// Apply search highlighting if needed
+				if (highlightQuery && searchMode === 'keyword') {
+					const regex = new RegExp(`(${escapeRegex(highlightQuery)})`, 'gi');
+					html = html.replace(regex, '<mark class="search-match">$1</mark>');
+				}
+
+				return `<pre><code class="language-json">${html}</code></pre>`;
+			} catch (e) {
+				// Not valid JSON, continue with normal markdown processing
+			}
+		}
+
 		// First, escape HTML to prevent XSS
 		let html = content
 			.replace(/&/g, '&amp;')
@@ -300,7 +325,19 @@
 				gfm: true, // GitHub Flavored Markdown
 				breaks: true, // Convert line breaks to <br>
 				headerIds: false, // Don't generate IDs for headers
-				mangle: false // Don't mangle email addresses
+				mangle: false, // Don't mangle email addresses
+				highlight: function(code, lang) {
+					if (lang && highlightElement) {
+						try {
+							// Try to highlight the code
+							const language = lang || 'json';
+							return `<code class="hljs language-${language}">${code}</code>`;
+						} catch (e) {
+							return `<code class="hljs">${code}</code>`;
+						}
+					}
+					return `<code>${code}</code>`;
+				}
 			});
 
 			html = marked.parse(html);
@@ -727,14 +764,15 @@
 	}
 
 	.message-content :global(pre) {
-		background: #1e1e1e;
-		color: #d4d4d4;
+		background: #0d1117;
+		color: #c9d1d9;
 		padding: 1rem;
 		border-radius: 6px;
 		overflow-x: auto;
 		margin: 0.75rem 0;
 		font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
-		font-size: 0.9em;
+		font-size: 0.85em;
+		border: 1px solid #30363d;
 	}
 
 	.message-content :global(code) {
@@ -750,6 +788,17 @@
 		background: transparent;
 		padding: 0;
 		color: inherit;
+		font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+	}
+
+	/* JSON and code syntax highlighting */
+	.message-content :global(.hljs) {
+		background: transparent;
+		color: #c9d1d9;
+	}
+
+	.message-content :global(.language-json) {
+		color: #c9d1d9;
 	}
 
 	.message-content :global(strong) {
