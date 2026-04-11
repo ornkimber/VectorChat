@@ -292,10 +292,6 @@
 				const parsed = JSON.parse(content);
 				const formatted = JSON.stringify(parsed, null, 2); // 2-space indentation
 
-				console.log('JSON content length:', content.length);
-				console.log('Formatted JSON length:', formatted.length);
-				console.log('Has newlines:', formatted.includes('\n'));
-
 				// Escape HTML while preserving structure
 				let html = formatted
 					.replace(/&/g, '&amp;')
@@ -307,8 +303,6 @@
 					const regex = new RegExp(`(${escapeRegex(highlightQuery)})`, 'gi');
 					html = html.replace(regex, '<mark class="search-match">$1</mark>');
 				}
-
-				console.log('Final HTML has newlines:', html.includes('\n'));
 
 				return `<pre><code class="language-json hljs">${html}</code></pre>`;
 			} catch (e) {
@@ -772,6 +766,7 @@
 		font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
 		font-size: 0.85em;
 		border: 1px solid #30363d;
+		white-space: pre; /* Critical: preserve whitespace and line breaks */
 	}
 
 	.message-content :global(code) {
@@ -788,6 +783,7 @@
 		padding: 0;
 		color: inherit;
 		font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+		white-space: pre; /* Ensure code blocks preserve formatting */
 	}
 
 	/* JSON and code syntax highlighting */
