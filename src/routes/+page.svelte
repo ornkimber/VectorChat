@@ -766,7 +766,10 @@
 		font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
 		font-size: 0.85em;
 		border: 1px solid #30363d;
-		white-space: pre; /* Critical: preserve whitespace and line breaks */
+		white-space: pre-wrap; /* Preserve whitespace but allow wrapping */
+		word-wrap: break-word; /* Break long words */
+		overflow-wrap: break-word; /* Modern version of word-wrap */
+		word-break: break-word; /* Break words at arbitrary points */
 	}
 
 	.message-content :global(code) {
