@@ -819,22 +819,40 @@
 		color: white;
 	}
 
-	/* Match navigation controls */
+	/* Match navigation controls - floating */
 	.match-navigation {
+		position: fixed;
+		bottom: 2rem;
+		right: 2rem;
 		display: flex;
-		justify-content: space-between;
 		align-items: center;
-		padding: 1rem;
-		background: #f0f7ff;
-		border-radius: 8px;
-		margin-bottom: 1rem;
+		gap: 0.75rem;
+		padding: 0.75rem 1rem;
+		background: white;
+		border-radius: 50px;
+		box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
 		border: 2px solid #0066cc;
+		z-index: 1000;
+		animation: slide-in 0.3s ease-out;
+	}
+
+	@keyframes slide-in {
+		from {
+			transform: translateY(20px);
+			opacity: 0;
+		}
+		to {
+			transform: translateY(0);
+			opacity: 1;
+		}
 	}
 
 	.match-info {
 		font-weight: 600;
 		color: #0066cc;
-		font-size: 0.875rem;
+		font-size: 0.8rem;
+		padding-right: 0.5rem;
+		border-right: 1px solid #ddd;
 	}
 
 	.match-controls {
@@ -843,31 +861,31 @@
 	}
 
 	.match-controls button {
-		padding: 0.5rem 1rem;
-		background: white;
-		color: #0066cc;
-		border: 1px solid #0066cc;
-		border-radius: 6px;
+		padding: 0.5rem 0.75rem;
+		background: #0066cc;
+		color: white;
+		border: none;
+		border-radius: 20px;
 		cursor: pointer;
-		font-size: 0.875rem;
+		font-size: 0.8rem;
+		font-weight: 600;
 		transition: all 0.2s ease;
+		white-space: nowrap;
 	}
 
 	.match-controls button:hover:not(:disabled) {
-		background: #0066cc;
-		color: white;
+		background: #0052a3;
+		transform: scale(1.05);
 	}
 
 	.match-controls button:disabled {
 		opacity: 0.5;
 		cursor: not-allowed;
+		background: #ccc;
 	}
 
 	.keyboard-shortcut-hint {
-		font-size: 0.75rem;
-		color: #999;
-		font-style: italic;
-		margin-left: auto;
+		display: none;
 	}
 
 	/* Search match highlighting */
